@@ -1,0 +1,15 @@
+/dts-v1/;
+/ {
+    model = "UOAD Redmi 4X";
+    compatible = "xiaomi,santoni", "qcom,msm8940";
+    #address-cells = <2>;
+    #size-cells = <2>;
+    chosen { stdout-path = &console; };
+    aliases { serial0 = &console; };
+    console: console { compatible = "uoad,keys"; bootph-all; };
+    display { compatible = "uoad,simplefb"; };
+    memory@80000000 {
+        device_type = "memory";
+        reg = <0 0x80000000 0 0x03000000>;
+    };
+};

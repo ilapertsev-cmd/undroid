@@ -1,0 +1,10 @@
+if TARGET_UOAD_P1M
+config SYS_VENDOR
+	default "lenovo"
+config SYS_BOARD
+	default "p1m"
+config SYS_CONFIG_NAME
+	default "p1m"
+config LNX_KRNL_IMG_TEXT_OFFSET_BASE
+	default 0x40000000
+endif

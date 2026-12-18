@@ -1,0 +1,31 @@
+[package]
+name = "uoad"
+version = "0.1.0"
+edition = "2024"
+description = "Portrait ARM64 UEFI boot menu for QEMU and experimental mobile targets"
+license = "GPL-2.0-or-later"
+publish = false
+
+[dependencies]
+r-efi = "7.2"
+miniz_oxide = { version = "0.8", default-features = false }
+
+[profile.release]
+opt-level = 3
+lto = true
+
+[[bin]]
+name = "p1m-loader"
+path = "p1m/uefi/loader.rs"
+
+[[bin]]
+name = "p1m-check"
+path = "p1m/uefi/check.rs"
+
+[features]
+redmi-ramfb = []
+santoni = []
+
+[[bin]]
+name = "dandelion"
+path = "redmi9a/main.rs"

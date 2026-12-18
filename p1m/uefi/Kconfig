@@ -1,0 +1,11 @@
+config TARGET_UOAD_P1M
+	bool "Lenovo P1ma40 (WT98735_A1) after LK"
+	select ARM64
+	select DM
+	select BLK
+	select DM_SERIAL
+	select OF_CONTROL
+	select HAS_CUSTOM_SYS_INIT_SP_ADDR
+	select BOARD_LATE_INIT
+	select LINUX_KERNEL_IMAGE_HEADER
+	select SAVE_PREV_BL_FDT_ADDR
