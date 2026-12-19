@@ -18,20 +18,13 @@ jobs:
       - name: Install build tools and firmware
         run: |
           sudo apt-get update
-          sudo apt-get install -y mtools fontconfig fonts-dejavu-core qemu-system-arm qemu-efi-aarch64 python3-pil
-          mkdir -p "$RUNNER_TEMP/uoad-bin"
-          ln -s /usr/bin/python3 "$RUNNER_TEMP/uoad-bin/python3"
-          echo "$RUNNER_TEMP/uoad-bin" >> "$GITHUB_PATH"
+          sudo apt-get install -y mtools fontconfig fonts-dejavu-core qemu-system-arm qemu-efi-aarch64 python3-pil 7zip xorriso
+          mkdir -p "$RUNNER_TEMP/undroid-bin"
+          ln -s /usr/bin/python3 "$RUNNER_TEMP/undroid-bin/python3"
+          echo "$RUNNER_TEMP/undroid-bin" >> "$GITHUB_PATH"
           rustup default stable
           rustup target add aarch64-unknown-uefi
           rustup component add rustfmt
       - run: cargo fmt --check
-      - run: make dist
-      - uses: actions/upload-artifact@v4
-        with:
-          name: UOAD-QEMU
-          path: |
-            build/UOAD-QEMU.tar.gz
-            build/UOAD-QEMU.tar.gz.sha256
-            build/UOAD-source.tar.gz
-          if-no-files-found: error
+      - run: make check-qemu
+      - run: make check-winpe

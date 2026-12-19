@@ -6,8 +6,6 @@ The QEMU disk uses [r-efi 7.2.0](https://crates.io/crates/r-efi/7.2.0)
 [miniz_oxide 0.8.9](https://crates.io/crates/miniz_oxide/0.8.9), under
 their MIT options. See Cargo.lock for exact versions and checksums.
 QEMU, EDK II, build tools and font files are installed separately.
-Optional hardware targets fetch U-Boot and board-specific files separately;
-their sources and checksums are listed in the respective build scripts.
 
 ## MIT License
 

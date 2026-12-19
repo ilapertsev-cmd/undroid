@@ -19,7 +19,7 @@ pub unsafe extern "efiapi" fn efi_main(
     let mut msg = [0u16; 64];
     for (c, v) in msg
         .iter_mut()
-        .zip("UOAD: second ARM64 EFI application running\r\n".encode_utf16())
+        .zip("undroid: second ARM64 EFI application running\r\n".encode_utf16())
     {
         *c = v;
     }

@@ -1,91 +1,47 @@
 TARGET = aarch64-unknown-uefi
-IMAGE = build/uoad.img
+.PHONY: all run qemu qemu-pack dist check-qemu check-winpe qemu-winpe
+all: daisy
+run: qemu
 
-.PHONY: all run clean p1m p1m-uefi check-p1m redmi9a run-redmi9a redmi9a-uefi redmi9a-inspect redmi9a-device
-all: $(IMAGE)
-
-build/ui.bin: ui.py
-	mkdir -p build
-	python3 ui.py
-
-$(IMAGE): build/ui.bin $(wildcard src/*.rs) Cargo.toml Cargo.lock Makefile
-	cargo build --locked --release --target $(TARGET) --bin uoad
-	cp target/$(TARGET)/release/uoad.efi build/BOOTAA64.EFI
-	truncate -s 32M $@
-	mformat -i $@ ::
-	mmd -i $@ ::EFI ::EFI/BOOT
-	mcopy -i $@ build/BOOTAA64.EFI ::EFI/BOOT/
-
-run: all
-	./run.sh
-
-p1m:
-	bash p1m/build.sh
-
-p1m-uefi:
-	bash p1m/uefi/build.sh
-
-check-p1m:
-	python3 p1m/uefi/check.py
-
-build/redmi9a/atlas.z: redmi9a/art.py
+.PHONY: daisy daisy-info daisy-check run-daisy
+build/daisy/atlas.z build/daisy/sage.z build/daisy/sand.z build/daisy/atlas.rs &: daisy/art.py
 	python3 $<
 
-redmi9a: build/redmi9a/atlas.z
-	cargo build --locked --release --target $(TARGET) --bin p1m-check
-	cp "$(or $(NEXT_EFI),target/$(TARGET)/release/p1m-check.efi)" build/redmi9a/next.efi
-	cargo build --locked --release --target $(TARGET) --bin dandelion
-	cp target/$(TARGET)/release/dandelion.efi build/redmi9a/BOOTAA64.EFI
-	cargo build --locked --release --target $(TARGET) --bin dandelion --features redmi-ramfb
-	truncate -s 32M build/redmi9a/qemu.img
-	mformat -i build/redmi9a/qemu.img ::
-	mmd -i build/redmi9a/qemu.img ::EFI ::EFI/BOOT
-	mcopy -i build/redmi9a/qemu.img target/$(TARGET)/release/dandelion.efi ::EFI/BOOT/BOOTAA64.EFI
+daisy: build/daisy/atlas.z build/daisy/sage.z build/daisy/sand.z build/daisy/atlas.rs
+	cargo build --locked --release --target $(TARGET) --bin check-efi
+	cp "$(or $(NEXT_EFI),target/$(TARGET)/release/check-efi.efi)" build/daisy/next.efi
+	cargo build --locked --release --target $(TARGET) --bin undroid
+	cp target/$(TARGET)/release/undroid.efi build/daisy/BOOTAA64.EFI
+	cargo build --locked --release --target $(TARGET) --bin undroid --features ramfb
+	rm -f build/daisy/qemu.img.tmp
+	truncate -s 32M build/daisy/qemu.img.tmp
+	mformat -i build/daisy/qemu.img.tmp ::
+	mmd -i build/daisy/qemu.img.tmp ::EFI ::EFI/BOOT
+	mcopy -i build/daisy/qemu.img.tmp target/$(TARGET)/release/undroid.efi ::EFI/BOOT/BOOTAA64.EFI
+	mv build/daisy/qemu.img.tmp build/daisy/qemu.img
+	install -m 755 daisy/run.sh build/daisy/run.sh
+	install -m 644 daisy/winpe_iso.py build/daisy/
+	echo daisy > build/daisy/profile
 
-run-redmi9a: redmi9a
-	bash redmi9a/run.sh
+daisy-info:
+	python3 daisy/inspect_phone.py
 
-redmi9a-uefi: redmi9a
-	bash redmi9a/build.sh
+daisy-check: check-qemu
+run-daisy: qemu
 
-redmi9a-inspect:
-	python3 redmi9a/inspect_phone.py
+.PHONY: daisy-lab run-daisy-lab check-daisy-lab
+daisy-lab: daisy
+	python3 daisy/firmware.py
 
-redmi9a-device: redmi9a-inspect
-	@test -r "$(STOCK_BOOT)" || { echo "Укажите STOCK_BOOT=/путь/к/boot.img от этой версии MIUI"; exit 1; }
-	$(MAKE) redmi9a-uefi
-	python3 redmi9a/device.py "$(STOCK_BOOT)"
-	python3 redmi9a/check.py --device
+run-daisy-lab: daisy-lab
+	DAISY_LAB=1 ./build/daisy/run.sh
 
-.PHONY: redmi4x redmi4x-uefi run-redmi4x redmi4x-inspect check-redmi4x
-build/redmi4x/atlas.z: redmi9a/art.py
-	python3 $< santoni
+check-daisy-lab: daisy-lab
+	python3 tests/qemu.py --lab
 
-redmi4x: build/redmi4x/atlas.z
-	cargo build --locked --release --target $(TARGET) --bin p1m-check
-	cp "$(or $(NEXT_EFI),target/$(TARGET)/release/p1m-check.efi)" build/redmi4x/next.efi
-	cargo build --locked --release --target $(TARGET) --bin dandelion --features santoni
-	cp target/$(TARGET)/release/dandelion.efi build/redmi4x/BOOTAA64.EFI
-	cargo build --locked --release --target $(TARGET) --bin dandelion --features santoni,redmi-ramfb
-	$(MAKE) redmi4x-disk
-
-.PHONY: qemu qemu-pack redmi4x-disk check-qemu dist
-redmi4x-disk:
-	rm -f build/redmi4x/qemu.img.tmp
-	truncate -s 32M build/redmi4x/qemu.img.tmp
-	mformat -i build/redmi4x/qemu.img.tmp ::
-	mmd -i build/redmi4x/qemu.img.tmp ::EFI ::EFI/BOOT
-	mcopy -i build/redmi4x/qemu.img.tmp target/$(TARGET)/release/dandelion.efi ::EFI/BOOT/BOOTAA64.EFI
-	mv build/redmi4x/qemu.img.tmp build/redmi4x/qemu.img
-	install -m 755 redmi9a/run.sh build/redmi4x/run.sh
-
-qemu-pack: build/redmi4x/atlas.z
-	cargo build --locked --release --target $(TARGET) --bin p1m-check
-	cp "$(or $(NEXT_EFI),target/$(TARGET)/release/p1m-check.efi)" build/redmi4x/next.efi
-	cargo build --locked --release --target $(TARGET) --bin dandelion --features santoni,redmi-ramfb
-	$(MAKE) redmi4x-disk
-	tar -czf build/UOAD-QEMU.tar.gz LICENSE THIRD_PARTY.md QUICKSTART.md -C build/redmi4x run.sh qemu.img
-	cd build && sha256sum UOAD-QEMU.tar.gz > UOAD-QEMU.tar.gz.sha256
+qemu-pack: daisy
+	tar -czf build/undroid-QEMU.tar.gz LICENSE THIRD_PARTY.md QUICKSTART.md WINPE.md -C build/daisy run.sh winpe_iso.py profile qemu.img
+	cd build && sha256sum undroid-QEMU.tar.gz > undroid-QEMU.tar.gz.sha256
 
 check-qemu: qemu-pack
 	python3 tests/qemu.py
@@ -93,23 +49,22 @@ check-qemu: qemu-pack
 dist:
 	@test -z "$$(git status --porcelain)" || { echo "Commit changes before packaging"; exit 1; }
 	$(MAKE) check-qemu
-	git archive --prefix=UOAD/ -o build/UOAD-source.tar.gz HEAD
+	git archive --prefix=undroid/ -o build/undroid-source.tar.gz HEAD
 
 qemu:
-	@test -f build/redmi4x/run.sh -a -f build/redmi4x/qemu.img || $(MAKE) qemu-pack
-	./build/redmi4x/run.sh
+	@test -f build/daisy/run.sh -a -f build/daisy/qemu.img || $(MAKE) qemu-pack
+	./build/daisy/run.sh
 
-run-redmi4x: redmi4x
-	PROFILE=redmi4x bash redmi9a/run.sh
+.PHONY: daisy-winpe
+daisy-winpe: export DAISY_LAB = 1
+daisy-winpe: daisy-lab
+qemu-winpe daisy-winpe: export WINPE ?= media/WinPE_ARM64.img
+qemu-winpe daisy-winpe: export WINPE_AUTO ?= 1
+qemu-winpe: qemu-pack
+qemu-winpe daisy-winpe:
+	@test -f "$$WINPE" || { echo "Укажите WINPE=/путь/к/WinPE_ARM64.iso или положите RAW в media/WinPE_ARM64.img"; exit 1; }
+	./build/daisy/run.sh
 
-redmi4x-uefi: redmi4x
-	bash redmi4x/build.sh
-
-check-redmi4x:
-	python3 redmi4x/check.py
-
-redmi4x-inspect:
-	python3 redmi9a/inspect_phone.py santoni
-
-clean:
-	rm -rf build target
+check-winpe: qemu-pack
+	cargo build --locked --release --target $(TARGET) --bin media-check
+	python3 tests/winpe.py

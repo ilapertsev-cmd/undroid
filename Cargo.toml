@@ -1,6 +1,6 @@
 [package]
-name = "uoad"
-version = "0.1.0"
+name = "undroid"
+version = "0.5.0"
 edition = "2024"
 description = "Portrait ARM64 UEFI boot menu for QEMU and experimental mobile targets"
 license = "GPL-2.0-or-later"
@@ -14,18 +14,13 @@ miniz_oxide = { version = "0.8", default-features = false }
 opt-level = 3
 lto = true
 
-[[bin]]
-name = "p1m-loader"
-path = "p1m/uefi/loader.rs"
-
-[[bin]]
-name = "p1m-check"
-path = "p1m/uefi/check.rs"
-
 [features]
-redmi-ramfb = []
-santoni = []
+ramfb = []
 
 [[bin]]
-name = "dandelion"
-path = "redmi9a/main.rs"
+name = "check-efi"
+path = "tests/efi/check.rs"
+
+[[bin]]
+name = "media-check"
+path = "tests/efi/media_check.rs"

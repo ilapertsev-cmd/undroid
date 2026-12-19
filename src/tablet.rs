@@ -1,6 +1,6 @@
 //! QEMU usb-tablet reports absolute 15-bit coordinates on interrupt endpoint 1.
 //! ArmVirt's console may expose AbsolutePointer without a USB tablet driver.
-use crate::display::{H, W};
+use crate::{H, W};
 use core::{
     ffi::c_void,
     ptr::null_mut,
